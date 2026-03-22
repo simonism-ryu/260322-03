@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WTD팀 2월 통합분석 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>Chart.defaults.animation = false;</script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { interpolate-size: allow-keywords; }
+
+    html.theme-dark {
+      --bg: #0A0A0A; --surface: #141414; --surface-hover: #1C1C1C;
+      --border: rgba(255,255,255,0.06);
+      --text: #EDEDED; --text-secondary: #888;
+      --accent: #3b82f6; --accent-secondary: #8b5cf6;
+      --positive: #10b981; --negative: #f43f5e; --warning: #f59e0b;
+      --glass-bg: rgba(20,20,20,0.85);
+    }
+    html.theme-light {
+      --bg: #FAFAF9; --surface: #FFFFFF; --surface-hover: #F5F5F4;
+      --border: rgba(0,0,0,0.06);
+      --text: #0f172a; --text-secondary: #64748b;
+      --accent: #2563eb; --accent-secondary: #7c3aed;
+      --positive: #059669; --negative: #e11d48; --warning: #d97706;
+      --glass-bg: rgba(255,255,255,0.85);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      transition: background 0.3s, color 0.3s;
+    }
+    h1,h2,h3,h4 { color: var(--text); letter-spacing: -0.03em; line-height: 1.2; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; }
+    h3 { font-size: 1.25rem; font-weight: 600; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+
+    /* === HERO === */
+    .hero {
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.06));
+      border-bottom: 1px solid var(--border);
+      padding: 48px 24px 40px;
+    }
+    .hero-inner { max-width: 1400px; margin: 0 auto; }
+    .hero-subtitle { color: var(--text-secondary); font-size: 0.875rem; font-weight: 400; margin-bottom: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .hero-title { margin-bottom: 6px; }
+    .hero-desc { color: var(--text-secondary); font-size: 1rem; }
+
+    /* === KPI === */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 32px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 24px; transition: box-shadow 0.2s;
+    }
+    .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .kpi-label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.positive { color: var(--positive); }
+    .kpi-value.negative { color: var(--negative); }
+    .kpi-value.warning { color: var(--warning); }
+
+    /* === SECTION === */
+    .section { margin-top: 56px; }
+    .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .section-icon {
+      width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      background: rgba(59,130,246,0.1); color: var(--accent); flex-shrink: 0;
+    }
+
+    /* === CARD === */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; transition: box-shadow 0.2s;
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+    /* === GRID === */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+
+    /* === TABLE === */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .data-table th {
+      text-align: left; padding: 10px 12px; font-weight: 600; font-size: 0.75rem;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 2px solid var(--border); white-space: nowrap;
+    }
+    .data-table td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .data-table tr:hover td { background: var(--surface-hover); }
+    .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
+    }
+    .badge-positive { background: rgba(16,185,129,0.12); color: var(--positive); }
+    .badge-negative { background: rgba(244,63,94,0.12); color: var(--negative); }
+    .badge-warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+
+    /* === CHART CONTAINER === */
+    .chart-container {
+      position: relative; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); padding: 20px;
+    }
+
+    /* === WATERFALL === */
+    .waterfall-bar-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .waterfall-visual { display: flex; align-items: flex-end; gap: 12px; justify-content: center; padding: 20px 0; flex-wrap: wrap; }
+    .wf-bar { width: 80px; border-radius: 6px 6px 0 0; min-height: 4px; transition: height 0.3s; position: relative; }
+    .wf-label { font-size: 0.7rem; color: var(--text-secondary); text-align: center; }
+    .wf-value { font-size: 0.75rem; font-weight: 600; text-align: center; margin-bottom: 4px; }
+
+    /* === ACTION CARDS === */
+    .action-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; display: flex; gap: 16px; align-items: flex-start; transition: box-shadow 0.2s;
+    }
+    .action-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .action-num {
+      width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .action-urgent { background: rgba(244,63,94,0.12); color: var(--negative); }
+    .action-caution { background: rgba(245,158,11,0.12); color: var(--warning); }
+    .action-good { background: rgba(16,185,129,0.12); color: var(--positive); }
+    .action-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+    .action-desc { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+
+    /* === TABS === */
+    .tab-nav { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+    .tab-btn {
+      padding: 10px 18px; border: none; background: transparent; color: var(--text-secondary);
+      font-size: 0.85rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent;
+      transition: all 0.2s; font-family: inherit;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* === NRV RISK === */
+    .risk-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .risk-item:last-child { border-bottom: none; }
+    .risk-name { font-size: 0.85rem; font-weight: 500; }
+    .risk-amount { font-size: 0.85rem; font-weight: 600; color: var(--negative); font-variant-numeric: tabular-nums; }
+
+    /* === INSIGHT CARD === */
+    .insight-card {
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.04));
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 12px; padding: 20px;
+      font-size: 0.9rem; line-height: 1.6; color: var(--text);
+    }
+
+    /* === ANIMATIONS === */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate { animation: fadeInUp 0.6s ease-out both; }
+    .animate.delay-1 { animation-delay: 0.1s; }
+    .animate.delay-2 { animation-delay: 0.2s; }
+    .animate.delay-3 { animation-delay: 0.3s; }
+    .animate.delay-4 { animation-delay: 0.4s; }
+    .animate.delay-5 { animation-delay: 0.5s; }
+    .animate.delay-6 { animation-delay: 0.6s; }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
+    @media print {
+      body { background: white !important; color: black !important; }
+      .viz-menu, .tab-nav { display: none; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .card, .kpi-card, .action-card { break-inside: avoid; border: 1px solid #ddd; box-shadow: none; }
+      .tab-panel { display: block !important; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+    @page { margin: 0.75in; }
+
+    /* === MENU === */
+    .viz-menu { position: fixed; top: 16px; right: 16px; z-index: 9999; }
+    .viz-menu-toggle {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--glass-bg); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(12px); transition: all 0.2s;
+    }
+    .viz-menu-toggle:hover { background: var(--surface-hover); }
+    .viz-menu-dropdown {
+      position: absolute; top: 52px; right: 0; min-width: 200px;
+      background: var(--glass-bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; backdrop-filter: blur(16px);
+      opacity: 0; visibility: hidden; transform: translateY(-8px); transition: all 0.2s;
+    }
+    .viz-menu-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0); }
+    .viz-menu-dropdown button {
+      width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
+      background: transparent; color: var(--text); font-size: 14px;
+      font-family: inherit; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 10px; transition: background 0.15s;
+    }
+    .viz-menu-dropdown button:hover { background: var(--surface-hover); }
+
+    .footer {
+      margin-top: 64px; padding: 24px; text-align: center;
+      border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .container { padding: 20px 16px; }
+      .hero { padding: 32px 16px; }
+    }
+    @media (max-width: 375px) {
+      body { overflow-x: hidden; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000;padding:8px 16px;background:var(--accent);color:white;text-decoration:none;border-radius:4px;" onfocus="this.style.cssText='position:fixed;left:16px;top:16px;z-index:10000;padding:8px 16px;background:var(--accent);color:white;text-decoration:none;border-radius:4px;'" onblur="this.style.cssText='position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;'">Skip to content</a>
+
+  <!-- MENU -->
+  <div class="viz-menu">
+    <button class="viz-menu-toggle" onclick="toggleMenu()" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="5" x2="17" y2="5"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="15" x2="17" y2="15"/>
+      </svg>
+    </button>
+    <div class="viz-menu-dropdown" id="vizMenuDropdown">
+      <button onclick="cycleTheme()"><span id="themeIcon"></span><span id="themeLabel">Dark</span></button>
+      <button onclick="downloadImage()"><span>📥</span><span>Download PNG</span></button>
+      <button onclick="window.print()"><span>🖨️</span><span>Print / PDF</span></button>
+    </div>
+  </div>
+
+  <main id="main-content" role="main">
+
+    <!-- HERO -->
+    <section class="hero animate">
+      <div class="hero-inner">
+        <p class="hero-subtitle">㈜한국오지케이 WTD팀 · 2026년 2월 결산</p>
+        <h1 class="hero-title">WTD팀 통합 분석 대시보드</h1>
+        <p class="hero-desc">원가분석 · 재고수불 · LTM NRV 분석 통합 리포트</p>
+
+        <div class="kpi-grid" style="margin-top:28px;">
+          <div class="kpi-card animate delay-1">
+            <div class="kpi-label">매출액</div>
+            <div class="kpi-value accent" data-count="270" data-suffix="백만">0</div>
+            <div class="kpi-sub">270,031천원</div>
+          </div>
+          <div class="kpi-card animate delay-2">
+            <div class="kpi-label">매출원가</div>
+            <div class="kpi-value" data-count="116" data-suffix="백만">0</div>
+            <div class="kpi-sub">116,169천원</div>
+          </div>
+          <div class="kpi-card animate delay-3">
+            <div class="kpi-label">매출총이익률</div>
+            <div class="kpi-value positive" data-count="57" data-suffix=".0%">0</div>
+            <div class="kpi-sub">매출총이익 153,862천원</div>
+          </div>
+          <div class="kpi-card animate delay-4">
+            <div class="kpi-label">기말재고</div>
+            <div class="kpi-value" data-count="77" data-suffix=".3억">0</div>
+            <div class="kpi-sub">△0.85억 증가 (전월比)</div>
+          </div>
+          <div class="kpi-card animate delay-5">
+            <div class="kpi-label">매출원가율</div>
+            <div class="kpi-value positive" data-count="43" data-suffix="%">0</div>
+            <div class="kpi-sub">전사 80% 대비 양호</div>
+          </div>
+          <div class="kpi-card animate delay-6">
+            <div class="kpi-label">NRV 평가손실</div>
+            <div class="kpi-value negative" data-count="668" data-suffix="백만">0</div>
+            <div class="kpi-sub">기말재고 대비 86.4%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+
+      <!-- SECTION 1: 원가 구조 분석 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          </div>
+          <h2>원가 구조 분석</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">제조원가 구성</h3>
+            <div class="chart-container" style="height:320px;" role="img" aria-label="제조원가 구성 도넛 차트: 외주가공비 76.2%, 재료비 23.8%">
+              <canvas id="costStructureChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:16px;">WTD팀 제조원가 특성</h3>
+            <div class="insight-card">
+              <strong style="font-size:0.95rem;">외주가공 중심의 제조 구조</strong>
+              <p style="margin-top:12px;">WTD팀은 자체 제조원가가 매우 적습니다. 2월 총 제조원가 66.2M 중 외주가공비(50.4M)가 76.2%를 차지하며, 재료비(15.8M)는 23.8%입니다.</p>
+              <p style="margin-top:8px;">노무비·경비는 SG부문 공용 배부 구조로, 자체 비용 없습니다. 따라서 외주가공비 효율화가 곧 수익성 개선의 핵심입니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 재고수불 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(139,92,246,0.1);color:var(--accent-secondary);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a4 4 0 00-8 0v2"/></svg>
+          </div>
+          <h2>재고수불 분석</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">재고 흐름 (Waterfall)</h3>
+            <div class="chart-container" style="height:360px;" role="img" aria-label="재고 흐름 워터폴 차트">
+              <canvas id="waterfallChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:16px;">기말재고 구성</h3>
+            <div class="chart-container" style="height:360px;" role="img" aria-label="기말재고 구성 도넛 차트">
+              <canvas id="inventoryPieChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px; overflow-x:auto;">
+          <h3 style="margin-bottom:16px;">품목구분별 재고 흐름</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>구분</th><th class="num">기초재고</th><th class="num">입고</th><th class="num">출고</th><th class="num">기말재고</th><th class="num">증감</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>원재료</td><td class="num">55.6M</td><td class="num">+14.6M</td><td class="num">-356.7M</td><td class="num">70.2M</td><td class="num" style="color:var(--positive)">▲14.6M</td></tr>
+              <tr><td>제품</td><td class="num">618.2M</td><td class="num">+1,899.6M</td><td class="num">-1,331.0M</td><td class="num">690.5M</td><td class="num" style="color:var(--positive)">▲72.3M</td></tr>
+              <tr><td>상품</td><td class="num">13.7M</td><td class="num">-</td><td class="num">-3.8M</td><td class="num">12.0M</td><td class="num" style="color:var(--negative)">△1.7M</td></tr>
+              <tr style="font-weight:600;"><td>합계</td><td class="num">687.5M</td><td class="num">+1,914.2M</td><td class="num">-1,691.6M</td><td class="num">772.7M</td><td class="num" style="color:var(--positive)">▲85.2M</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: LTM & NRV -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(244,63,94,0.1);color:var(--negative);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h2>LTM NRV 분석 · 재고 리스크</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">NRV 평가손실 (품목구분별)</h3>
+            <div class="chart-container" style="height:300px;" role="img" aria-label="NRV 평가손실 품목구분별 차트">
+              <canvas id="nrvChart"></canvas>
+            </div>
+            <div style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(244,63,94,0.06);border:1px solid rgba(244,63,94,0.12);font-size:0.82rem;">
+              총 NRV 평가손실 <strong style="color:var(--negative)">667.5M</strong> (226건) · 기말재고 772.7M 대비 <strong>86.4%</strong>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:16px;">NRV 손실 상위 품목</h3>
+            <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 GYGYPP</span><span class="risk-amount">42.4M</span></div>
+            <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 BRBRSL</span><span class="risk-amount">31.6M</span></div>
+            <div class="risk-item"><span class="risk-name">WING 성인용밴드 19</span><span class="risk-amount">26.2M</span></div>
+            <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 BKBKSL</span><span class="risk-amount">23.2M</span></div>
+            <div class="risk-item"><span class="risk-name">WTD READY SS-124 WHWHPP</span><span class="risk-amount">20.4M</span></div>
+            <div class="risk-item"><span class="risk-name">WTD READY SS-124 BKBKPP</span><span class="risk-amount">19.3M</span></div>
+            <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 WHWHBL</span><span class="risk-amount">18.7M</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:20px;">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">소분류별 재고회전 (SC배수)</h3>
+            <div class="chart-container" style="height:300px;" role="img" aria-label="소분류별 재고회전 SC배수 바 차트">
+              <canvas id="scChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin-bottom:16px;">장기체류 / 신규 급증 재고</h3>
+            <div style="margin-bottom:12px;">
+              <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;font-weight:600;">장기체류 (SC &gt; 12배)</div>
+              <div class="risk-item"><span class="risk-name">WTD CROSS G1-101 BKBKSL</span><span class="risk-amount" style="color:var(--warning)">SC 2,985 · 27.4M</span></div>
+              <div class="risk-item"><span class="risk-name">WTD CROSS G1-101 GYGYBL</span><span class="risk-amount" style="color:var(--warning)">SC 2,982 · 14.7M</span></div>
+              <div class="risk-item"><span class="risk-name">WTD CROSS G1-101 BRBRRG</span><span class="risk-amount" style="color:var(--warning)">SC 2,976 · 14.7M</span></div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;font-weight:600;">신규 급증 (기초 0 → 기말 ↑)</div>
+              <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 GYGYPP</span><span class="risk-amount" style="color:var(--negative)">+42.4M</span></div>
+              <div class="risk-item"><span class="risk-name">WTD PEAK SS-125 BRBRSL</span><span class="risk-amount" style="color:var(--negative)">+31.6M</span></div>
+              <div class="risk-item"><span class="risk-name">WTD CROSS G1-101 BKBKSL</span><span class="risk-amount" style="color:var(--negative)">+27.4M</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: ACTION PLAN -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon" style="background:rgba(245,158,11,0.1);color:var(--warning);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <h2>통합 Action Plan</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="action-card">
+            <div class="action-num action-urgent">1</div>
+            <div>
+              <div class="action-title">WTD PEAK 신제품 판매 촉진 <span class="badge badge-negative">긴급</span></div>
+              <div class="action-desc">PEAK SS-125 시리즈 전 모델 기초 0→기말 다액. NRV 평가손실 최대 42.4M. 즉시 판매 채널 확보 필요</div>
+            </div>
+          </div>
+          <div class="action-card">
+            <div class="action-num action-urgent">2</div>
+            <div>
+              <div class="action-title">NRV 평가손실 충당금 반영 <span class="badge badge-negative">긴급</span></div>
+              <div class="action-desc">총 667.5M (기말 대비 86.4%). 제품 627M 집중. 대규모 충당금 설정 필요</div>
+            </div>
+          </div>
+          <div class="action-card">
+            <div class="action-num action-caution">3</div>
+            <div>
+              <div class="action-title">CROSS 장기체류 재고 처분 <span class="badge badge-warning">주의</span></div>
+              <div class="action-desc">CROSS G1-101 3종(56.8M) SC 2,976~2,985배. 판매계획 없으면 폐기 검토</div>
+            </div>
+          </div>
+          <div class="action-card">
+            <div class="action-num action-caution">4</div>
+            <div>
+              <div class="action-title">수경-도수 재고 적정화 <span class="badge badge-warning">주의</span></div>
+              <div class="action-desc">기말 170.2M, SC 1.27. 재고 회전 느림, 발주량 조정 필요</div>
+            </div>
+          </div>
+          <div class="action-card">
+            <div class="action-num action-caution">5</div>
+            <div>
+              <div class="action-title">외주가공비 효율화 <span class="badge badge-warning">주의</span></div>
+              <div class="action-desc">제조원가의 76.2%가 외주. 자체 생산 전환 또는 단가 재협상 검토</div>
+            </div>
+          </div>
+          <div class="action-card">
+            <div class="action-num action-good">6</div>
+            <div>
+              <div class="action-title">선글라스-WTD 매출 확대 <span class="badge badge-positive">지속</span></div>
+              <div class="action-desc">596.6M 재고 보유, SC 2.44. 주력 브랜드 판매 유지·확대</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="footer">
+      ㈜한국오지케이 WTD팀 · 2026년 2월 결산 기준 · 원가분석 + 재고수불 + LTM NRV 통합 대시보드
+    </footer>
+
+  </main>
+
+  <script>
+    // === Menu ===
+    function toggleMenu() {
+      var dropdown = document.getElementById('vizMenuDropdown');
+      if (dropdown) dropdown.classList.toggle('open');
+    }
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.viz-menu')) {
+        var dropdown = document.getElementById('vizMenuDropdown');
+        if (dropdown) dropdown.classList.remove('open');
+      }
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        var dropdown = document.getElementById('vizMenuDropdown');
+        if (dropdown) dropdown.classList.remove('open');
+      }
+    });
+
+    // === Theme ===
+    var savedTheme = localStorage.getItem('viz-theme');
+    var currentTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    function applyTheme(t) {
+      document.documentElement.className = 'theme-' + t;
+      var icon = document.getElementById('themeIcon');
+      var label = document.getElementById('themeLabel');
+      if (icon) icon.textContent = t === 'dark' ? '🌙' : '☀️';
+      if (label) label.textContent = t === 'dark' ? 'Dark' : 'Light';
+      localStorage.setItem('viz-theme', t);
+      currentTheme = t;
+      if (typeof onThemeChange === 'function') onThemeChange();
+    }
+    function cycleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
+    applyTheme(currentTheme);
+
+    // === Scroll Reveal ===
+    document.querySelectorAll('[data-reveal]').forEach(function(el) { el.classList.add('reveal'); });
+    var revealObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(e) { if (e.isIntersecting) { e.target.classList.add('visible'); revealObserver.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(function(el) { revealObserver.observe(el); });
+
+    // === Counter ===
+    function animateCounters() {
+      document.querySelectorAll('[data-count]').forEach(function(el) {
+        if (el.dataset.counted) return;
+        el.dataset.counted = '1';
+        var target = parseFloat(el.dataset.count);
+        var suffix = el.dataset.suffix || '';
+        var prefix = el.dataset.prefix || '';
+        var start = performance.now();
+        var duration = 1200;
+        (function tick(now) {
+          var p = Math.min((now - start) / duration, 1);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = prefix + Math.round(target * eased).toLocaleString() + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        })(start);
+      });
+    }
+    var counterEl = document.querySelector('[data-count]');
+    if (counterEl) {
+      var cObs = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) { if (e.isIntersecting) { animateCounters(); cObs.disconnect(); } });
+      }, { threshold: 0.3 });
+      cObs.observe(counterEl);
+    }
+
+    // === Download PNG ===
+    async function downloadImage() {
+      var menu = document.querySelector('.viz-menu');
+      menu.style.display = 'none';
+      try {
+        var url = await htmlToImage.toPng(document.body, { quality: 1, pixelRatio: 2, filter: function(n) { return !n.classList || !n.classList.contains('viz-menu'); } });
+        var a = document.createElement('a'); a.href = url;
+        a.download = 'wtd-팀-2월-통합분석.png'; a.click();
+      } catch(e) { console.error('Download failed:', e); }
+      menu.style.display = '';
+    }
+
+    // === Chart.js ===
+    var chartsBuilt = false;
+
+    function getColors() {
+      var s = getComputedStyle(document.documentElement);
+      return {
+        text: s.getPropertyValue('--text').trim(),
+        textSec: s.getPropertyValue('--text-secondary').trim(),
+        border: s.getPropertyValue('--border').trim(),
+        surface: s.getPropertyValue('--surface').trim(),
+        accent: s.getPropertyValue('--accent').trim(),
+        positive: s.getPropertyValue('--positive').trim(),
+        negative: s.getPropertyValue('--negative').trim(),
+        warning: s.getPropertyValue('--warning').trim(),
+      };
+    }
+
+    function resetCanvas(id) {
+      var old = document.getElementById(id);
+      if (!old) return null;
+      var parent = old.parentNode;
+      var canvas = document.createElement('canvas');
+      canvas.id = id;
+      parent.replaceChild(canvas, old);
+      return canvas;
+    }
+
+    function buildCharts() {
+      if (typeof Chart === 'undefined') return;
+      var c = getColors();
+      var isDark = document.documentElement.classList.contains('theme-dark');
+      var gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+
+      // 1. 제조원가 도넛
+      var ctx1 = resetCanvas('costStructureChart');
+      if (ctx1) {
+        new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['외주가공비 76.2%', '재료비 23.8%'],
+            datasets: [{
+              data: [50.4, 15.8],
+              backgroundColor: [c.accent, c.warning],
+              borderWidth: 0,
+              borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '60%',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, bodyFont: { family: 'Noto Sans KR' } },
+              legend: { position: 'bottom', labels: { color: c.text, font: { family: 'Noto Sans KR', size: 12 }, padding: 16, usePointStyle: true, pointStyleWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // 2. Waterfall
+      var ctx2 = resetCanvas('waterfallChart');
+      if (ctx2) {
+        new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['기초재고', '생산입고', '매출출고', '기말재고'],
+            datasets: [
+              { label: 'base', data: [0, 688, 2588, 0], backgroundColor: 'transparent', borderWidth: 0 },
+              { label: 'value', data: [688, 1900, -1692, 773],
+                backgroundColor: function(ctx) {
+                  var i = ctx.dataIndex;
+                  if (i === 0 || i === 3) return c.accent;
+                  return ctx.raw >= 0 ? c.positive + 'cc' : c.negative + 'cc';
+                },
+                borderRadius: 4,
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, filter: function(item) { return item.datasetIndex === 1; }, callbacks: { label: function(ctx) { return ctx.raw + 'M'; } } },
+              legend: { display: false }
+            },
+            scales: {
+              x: { stacked: true, ticks: { color: c.textSec, font: { family: 'Noto Sans KR', size: 10 }, maxRotation: 45 }, grid: { display: false } },
+              y: { stacked: true, ticks: { color: c.textSec, callback: function(v) { return v + 'M'; } }, grid: { color: gridColor } }
+            },
+            layout: { padding: 10 }
+          }
+        });
+      }
+
+      // 3. 기말재고 구성 도넛
+      var ctx3 = resetCanvas('inventoryPieChart');
+      if (ctx3) {
+        new Chart(ctx3, {
+          type: 'doughnut',
+          data: {
+            labels: ['제품 89.4%', '원재료 9.1%', '상품 1.6%'],
+            datasets: [{
+              data: [690.5, 70.2, 12.0],
+              backgroundColor: [c.accent, c.warning, c.positive],
+              borderWidth: 0, borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '60%',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.raw + 'M'; } } },
+              legend: { position: 'bottom', labels: { color: c.text, font: { family: 'Noto Sans KR', size: 12 }, padding: 14, usePointStyle: true, pointStyleWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // 4. NRV 차트
+      var ctx4 = resetCanvas('nrvChart');
+      if (ctx4) {
+        new Chart(ctx4, {
+          type: 'bar',
+          data: {
+            labels: ['제품', '원재료', '상품'],
+            datasets: [{
+              label: 'NRV 평가손실',
+              data: [627.2, 28.4, 12.0],
+              backgroundColor: [c.negative + 'cc', c.negative + '99', c.negative + '66'],
+              borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return (ctx.raw).toFixed(1) + 'M'; } } },
+              legend: { display: false }
+            },
+            scales: {
+              x: { ticks: { color: c.textSec, font: { family: 'Noto Sans KR', size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: c.textSec, callback: function(v) { return v + 'M'; } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      // 5. SC 배수 차트
+      var ctx5 = resetCanvas('scChart');
+      if (ctx5) {
+        new Chart(ctx5, {
+          type: 'bar',
+          data: {
+            labels: ['선글라스-WTD', '수경-도수', '수경-부속품', '기타', '안경-스포츠'],
+            datasets: [{
+              data: [2.44, 1.27, 2.13, 0.37, 0.00],
+              backgroundColor: c.accent + '99',
+              borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return 'SC ' + ctx.raw.toFixed(2) + '배'; } } },
+              legend: { display: false }
+            },
+            scales: {
+              x: { ticks: { color: c.textSec, font: { size: 11 }, callback: function(v) { return v.toFixed(2); } }, grid: { color: gridColor } },
+              y: { ticks: { color: c.textSec, font: { family: 'Noto Sans KR', size: 11 } }, grid: { display: false } }
+            },
+            layout: { padding: { right: 10 } }
+          }
+        });
+      }
+
+      chartsBuilt = true;
+    }
+
+    // 초기 차트 로드
+    buildCharts();
+
+    // 테마 변경 시 차트 재구성
+    function onThemeChange() {
+      chartsBuilt = false;
+      buildCharts();
+    }
+  </script>
+</body>
+</html>
